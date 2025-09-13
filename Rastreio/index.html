@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Rastreio Veicular</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #000 0%, #c00 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: #111;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.6);
+            padding: 40px;
+            width: 100%;
+            max-width: 500px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .container::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #000, #c00);
+        }
+
+        .logo {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .logo img {
+            width: 100%;
+            max-height: 200px;
+            object-fit: contain;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #eee;
+            font-weight: 500;
+            font-size: 0.9em;
+        }
+
+        input[type="email"], input[type="password"], input[type="text"], select {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #c00;
+            border-radius: 12px;
+            font-size: 1em;
+            transition: all 0.3s ease;
+            background: #fff;
+            color: #000;
+        }
+
+        input::placeholder {
+            color: #555;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: #c00;
+            background: #fff;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(200, 0, 0, 0.4);
+        }
+
+        .btn {
+            width: 100%;
+            padding: 15px;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #900 0%, #c00 100%);
+            color: #fff;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px rgba(200,0,0,0.6);
+        }
+
+        .btn-secondary {
+            background: #333;
+            color: #c00;
+            border: 2px solid #c00;
+            margin-top: 10px;
+        }
+
+        .btn-secondary:hover {
+            background: #c00;
+            color: #fff;
+            transform: translateY(-2px);
+        }
+
+        .tracking-card {
+            background: linear-gradient(135deg, #900 0%, #c00 100%);
+            border-radius: 15px;
+            padding: 25px;
+            margin: 20px 0;
+            color: white;
+            text-align: center;
+        }
+
+        .vehicle-info {
+            font-size: 1.4em;
+            font-weight: 600;
+            margin-bottom: 15px;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 8px 20px;
+            border-radius: 25px;
+            font-weight: 600;
+            font-size: 0.9em;
+            margin: 10px 0;
+        }
+
+        .status.saindo {
+            background: rgba(255, 193, 7, 0.9);
+            color: #333;
+        }
+
+        .status.em-rota {
+            background: rgba(40, 167, 69, 0.9);
+            color: white;
+        }
+
+        .status.problema {
+            background: rgba(220, 53, 69, 0.9);
+            color: white;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .toggle-link {
+            text-align: center;
+            margin-top: 20px;
+        }
+
+        .toggle-link a {
+            color: #c00;
+            text-decoration: none;
+            font-weight: 500;
+            cursor: pointer;
+        }
+
+        .toggle-link a:hover {
+            text-decoration: underline;
+        }
+
+        .admin-section {
+            background: #222;
+            border-radius: 12px;
+            padding: 20px;
+            margin-top: 20px;
+            border: 1px solid #c00;
+        }
+
+        .admin-title {
+            color: #eee;
+            margin-bottom: 15px;
+            font-weight: 600;
+            text-align: center;
+        }
+
+        .user-list {
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .user-item {
+            background: #111;
+            padding: 10px;
+            margin: 5px 0;
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.9em;
+            color: #eee;
+        }
+
+        .logout-btn {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: none;
+            border: none;
+            color: #c00;
+            cursor: pointer;
+            font-size: 0.9em;
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <button class="logout-btn hidden" onclick="logout()">Sair</button>
+        
+        <div class="logo">
+            <img src="Screenshot_2.png" alt="Logo">
+        </div>
+
+        <!-- Tela de Login -->
+        <div id="loginForm">
+            <div class="form-group">
+                <label for="loginEmail">Email:</label>
+                <input type="email" id="loginEmail" placeholder="Digite seu email">
+            </div>
+            
+            <div class="form-group">
+                <label for="loginPassword">Senha:</label>
+                <input type="password" id="loginPassword" placeholder="Digite sua senha">
+            </div>
+            
+            <button class="btn btn-primary" onclick="login()">Entrar</button>
+            
+            <div class="toggle-link">
+                <a onclick="showRegister()">Não tem conta? Cadastre-se aqui</a>
+            </div>
+        </div>
+
+        <!-- Tela de Cadastro -->
+        <div id="registerForm" class="hidden">
+            <div class="form-group">
+                <label for="registerEmail">Email:</label>
+                <input type="email" id="registerEmail" placeholder="Digite seu email">
+            </div>
+            
+            <div class="form-group">
+                <label for="registerPassword">Senha:</label>
+                <input type="password" id="registerPassword" placeholder="Crie uma senha">
+            </div>
+            
+            <button class="btn btn-primary" onclick="register()">Cadastrar</button>
+            
+            <div class="toggle-link">
+                <a onclick="showLogin()">Já tem conta? Faça login</a>
+            </div>
+        </div>
+
+        <!-- Dashboard do Cliente -->
+        <div id="clientDashboard" class="hidden">
+            <h2 style="text-align: center; color: #eee; margin-bottom: 20px;">Meus Veículos</h2>
+            <div id="vehiclesList"></div>
+        </div>
+
+        <!-- Painel Administrativo -->
+        <div id="adminDashboard" class="hidden">
+            <h2 style="text-align: center; color: #eee; margin-bottom: 20px;">Painel Administrativo</h2>
+            
+            <div class="admin-section">
+                <h3 class="admin-title">Cadastrar Novo Cliente</h3>
+                <div class="form-group">
+                    <label for="newClientEmail">Email do Cliente:</label>
+                    <input type="email" id="newClientEmail" placeholder="Digite o email do cliente">
+                </div>
+                
+                <div class="form-group">
+                    <label for="newClientPassword">Senha do Cliente:</label>
+                    <input type="password" id="newClientPassword" placeholder="Digite a senha do cliente">
+                </div>
+                
+                <button class="btn btn-primary" onclick="addNewClient()">Cadastrar Cliente</button>
+            </div>
+
+            <div class="admin-section">
+                <h3 class="admin-title">Cadastrar Veículo para Cliente</h3>
+                <div class="form-group">
+                    <label for="clientSelect">Selecionar Cliente:</label>
+                    <select id="clientSelect">
+                        <option value="">Escolha um cliente</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label for="vehicleModel">Modelo do Veículo:</label>
+                    <input type="text" id="vehicleModel" placeholder="Ex: Honda Civic 2023">
+                </div>
+                
+                <div class="form-group">
+                    <label for="vehiclePlate">Placa:</label>
+                    <input type="text" id="vehiclePlate" placeholder="Ex: ABC-1234">
+                </div>
+                
+                <button class="btn btn-primary" onclick="addVehicleToClient()">Adicionar Veículo</button>
+            </div>
+
+            <div class="admin-section">
+                <h3 class="admin-title">Atualizar Status de Rastreamento</h3>
+                <div class="form-group">
+                    <label for="vehicleSelect">Selecionar Veículo:</label>
+                    <select id="vehicleSelect">
+                        <option value="">Escolha um veículo</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label for="statusSelect">Status:</label>
+                    <select id="statusSelect">
+                        <option value="saindo">Saindo para Entrega</option>
+                        <option value="em-rota">Em Rota de Entrega</option>
+                        <option value="problema">Entrega com Problema</option>
+                    </select>
+                </div>
+                
+                <button class="btn btn-primary" onclick="updateVehicleStatus()">Atualizar Status</button>
+            </div>
+
+            <div class="admin-section">
+                <h3 class="admin-title">Clientes Cadastrados</h3>
+                <div id="clientsList" class="user-list"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let users = [
+            { email: 'admin@admin.com', password: 'admin123', isAdmin: true }
+        ];
+        
+        let vehicles = [];
+        let currentUser = null;
+
+        function loadData() {
+            const savedUsers = localStorage.getItem('trackingUsers');
+            const savedVehicles = localStorage.getItem('trackingVehicles');
+            if (savedUsers) users = JSON.parse(savedUsers);
+            if (savedVehicles) vehicles = JSON.parse(savedVehicles);
+        }
+
+        function saveData() {
+            localStorage.setItem('trackingUsers', JSON.stringify(users));
+            localStorage.setItem('trackingVehicles', JSON.stringify(vehicles));
+        }
+
+        function showLogin() {
+            document.getElementById('loginForm').classList.remove('hidden');
+            document.getElementById('registerForm').classList.add('hidden');
+            document.getElementById('clientDashboard').classList.add('hidden');
+            document.getElementById('adminDashboard').classList.add('hidden');
+            document.querySelector('.logout-btn').classList.add('hidden');
+        }
+
+        function showRegister() {
+            document.getElementById('loginForm').classList.add('hidden');
+            document.getElementById('registerForm').classList.remove('hidden');
+            document.getElementById('clientDashboard').classList.add('hidden');
+            document.getElementById('adminDashboard').classList.add('hidden');
+            document.querySelector('.logout-btn').classList.add('hidden');
+        }
+
+        function addNewClient() {
+            const email = document.getElementById('newClientEmail').value;
+            const password = document.getElementById('newClientPassword').value;
+            if (!email || !password) { alert('Preencha todos os campos'); return; }
+            if (users.find(u => u.email === email)) { alert('Email já cadastrado'); return; }
+            if (password.length < 6) { alert('Senha deve ter pelo menos 6 caracteres'); return; }
+            users.push({ email, password, isAdmin: false });
+            saveData();
+            alert('Cliente cadastrado com sucesso!');
+            document.getElementById('newClientEmail').value = '';
+            document.getElementById('newClientPassword').value = '';
+            populateClientSelect();
+            displayClientsList();
+        }
+
+        function login() {
+            const email = document.getElementById('loginEmail').value;
+            const password = document.getElementById('loginPassword').value;
+            const user = users.find(u => u.email === email && u.password === password);
+            if (user) {
+                currentUser = user;
+                document.getElementById('loginForm').classList.add('hidden');
+                document.querySelector('.logout-btn').classList.remove('hidden');
+                if (user.isAdmin) { showAdminDashboard(); }
+                else { showClientDashboard(); }
+            } else {
+                alert('Email ou senha incorretos');
+            }
+        }
+
+        function register() {
+            const email = document.getElementById('registerEmail').value;
+            const password = document.getElementById('registerPassword').value;
+            if (!email || !password) { alert('Preencha todos os campos'); return; }
+            if (users.find(u => u.email === email)) { alert('Email já cadastrado'); return; }
+            users.push({ email, password, isAdmin: false });
+            saveData();
+            alert('Cadastro realizado! Faça login.');
+            showLogin();
+        }
+
+        function showClientDashboard() {
+            document.getElementById('clientDashboard').classList.remove('hidden');
+            displayClientVehicles();
+        }
+
+        function showAdminDashboard() {
+            document.getElementById('adminDashboard').classList.remove('hidden');
+            populateClientSelect();
+            populateVehicleSelect();
+            displayClientsList();
+        }
+
+        function displayClientVehicles() {
+            const vehiclesList = document.getElementById('vehiclesList');
+            const userVehicles = vehicles.filter(v => v.ownerEmail === currentUser.email);
+            if (userVehicles.length === 0) {
+                vehiclesList.innerHTML = '<p style="text-align: center; color: #bbb;">Nenhum veículo cadastrado.</p>';
+                return;
+            }
+            vehiclesList.innerHTML = userVehicles.map(vehicle => `
+                <div class="tracking-card">
+                    <div class="vehicle-info">${vehicle.model}</div>
+                    <div>Placa: ${vehicle.plate}</div>
+                    <div class="status ${vehicle.status}">${getStatusText(vehicle.status)}</div>
+                </div>
+            `).join('');
+        }
+
+        function getStatusText(status) {
+            const statusMap = {
+                'saindo': 'Saindo para Entrega',
+                'em-rota': 'Em Rota de Entrega',
+                'problema': 'Entrega com Problema'
+            };
+            return statusMap[status] || 'Status não definido';
+        }
+
+        function populateClientSelect() {
+            const select = document.getElementById('clientSelect');
+            const clients = users.filter(u => !u.isAdmin);
+            select.innerHTML = '<option value="">Escolha um cliente</option>' +
+                clients.map(client => `<option value="${client.email}">${client.email}</option>`).join('');
+        }
+
+        function populateVehicleSelect() {
+            const select = document.getElementById('vehicleSelect');
+            select.innerHTML = '<option value="">Escolha um veículo</option>' +
+                vehicles.map((vehicle, index) => 
+                    `<option value="${index}">${vehicle.model} - ${vehicle.plate} (${vehicle.ownerEmail})</option>`
+                ).join('');
+        }
+
+        function addVehicleToClient() {
+            const clientEmail = document.getElementById('clientSelect').value;
+            const model = document.getElementById('vehicleModel').value;
+            const plate = document.getElementById('vehiclePlate').value;
+            if (!clientEmail || !model || !plate) { alert('Preencha todos os campos'); return; }
+            vehicles.push({ ownerEmail: clientEmail, model, plate, status: 'saindo' });
+            saveData();
+            alert('Veículo adicionado com sucesso!');
+            document.getElementById('vehicleModel').value = '';
+            document.getElementById('vehiclePlate').value = '';
+            populateVehicleSelect();
+        }
+
+        function updateVehicleStatus() {
+            const vehicleIndex = document.getElementById('vehicleSelect').value;
+            const newStatus = document.getElementById('statusSelect').value;
+            if (vehicleIndex === '') { alert('Selecione um veículo'); return; }
+            vehicles[vehicleIndex].status = newStatus;
+            saveData();
+            alert('Status atualizado!');
+        }
+
+        function displayClientsList() {
+            const clientsList = document.getElementById('clientsList');
+            const clients = users.filter(u => !u.isAdmin);
+            if (clients.length === 0) {
+                clientsList.innerHTML = '<p>Nenhum cliente cadastrado</p>';
+                return;
+            }
+            clientsList.innerHTML = clients.map(client => {
+                const clientVehicles = vehicles.filter(v => v.ownerEmail === client.email);
+                return `<div class="user-item"><span>${client.email}</span><span>${clientVehicles.length} veículo(s)</span></div>`;
+            }).join('');
+        }
+
+        function logout() {
+            currentUser = null;
+            showLogin();
+            document.getElementById('loginEmail').value = '';
+            document.getElementById('loginPassword').value = '';
+        }
+
+        document.addEventListener('DOMContentLoaded', loadData);
+    </script>
+</body>
+</html>
